@@ -1,0 +1,1 @@
+/data/cxy/OpenFWI/salt_and_overthrust_models/3-D_Salt_Model/ClassicA/seismic/loc_xz/data_test.npy	/data/cxy/OpenFWI/salt_and_overthrust_models/3-D_Salt_Model/ClassicA/loc/loc_test.npy	/data/cxy/OpenFWI/salt_and_overthrust_models/3-D_Salt_Model/ClassicA/loc/loc_xz_test.npy	/data/cxy/OpenFWI/salt_and_overthrust_models/3-D_Salt_Model/ClassicA/salt_2d_submodel/salt_sub_test.npy

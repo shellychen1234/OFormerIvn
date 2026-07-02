@@ -1,0 +1,1 @@
+/data/cxy/OpenFWI/elastic-marmousi-model/model/new_data/seismic/data1.npy	/data/cxy/OpenFWI/elastic-marmousi-model/model/new_data/loc/loc1.npy	/data/cxy/OpenFWI/elastic-marmousi-model/model/new_data/loc/sz_loc1.npy	/data/cxy/OpenFWI/elastic-marmousi-model/model/new_data/partitioned_model_new/model1.npy
