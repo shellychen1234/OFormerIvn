@@ -9,18 +9,18 @@ from matplotlib.colors import ListedColormap
 from torch.utils.data.dataloader import default_collate
 from torch.nn.parallel import DistributedDataParallel
 from timeit import default_timer
-import utils
+import OpenFWI.utils as utils
 import json 
 import sys
 import os
-import transforms as T
-from scheduler import WarmupMultiStepLR
-import network
+import OpenFWI.transforms as T
+from OpenFWI.scheduler import WarmupMultiStepLR
+import OpenFWI.network as network
 import datetime 
-from loss import FocalLoss1, FocalLoss0
+from OpenFWI.loss import FocalLoss1, FocalLoss0
 from torch.utils.data import RandomSampler, DataLoader
 from torchvision.transforms import Compose
-from dataset import FWIDataset, LDataset, L2dDataset, FLDataset
+from OpenFWI.dataset import FWIDataset, LDataset, L2dDataset, FLDataset
 
 step = 0
 loss_history_focal = []

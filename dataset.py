@@ -19,7 +19,7 @@ import os
 import numpy as np
 from torch.utils.data import Dataset
 from torchvision.transforms import Compose
-import transforms as T
+import OpenFWI.transforms as T
 import matplotlib.pyplot as plt
 
 class FWIDataset(Dataset):
