@@ -69,17 +69,12 @@ class FocalFrequencyLoss0(nn.Module):
             # if the matrix is calculated online: continuous, dynamic, based on current Euclidean distance
             matrix_tmp = (recon_freq - real_freq) ** 2
             matrix_tmp = torch.sqrt(matrix_tmp[..., 0] + matrix_tmp[..., 1]) ** self.alpha
-            # print(real_freq)
-            # counter = 0
-            # all_num = 0
             time0 = time.time()
-            # 创建条件掩码
+            # build condition mask
             condition = (torch.abs(real_freq[:,0,0,:,:,0]) < 0.01) | (torch.abs(real_freq[:,0,0,:,:,1]) < 0.01)
-            # 应用权重
+            # apply weights
             matrix_tmp[:,0,0,:,:] = matrix_tmp[:,0,0,:,:] * torch.where(condition, 10, 1)
             time2 = time.time() - time0
-            #print(f'for a batch of size {matrix_tmp.shape[0]}, compute loss weight cost time:{time2}')              
-            #print(matrix_tmp)
             # whether to adjust the spectrum weight matrix by logarithm
             if self.log_matrix:
                 matrix_tmp = torch.log(matrix_tmp + 1.0)
@@ -100,7 +95,7 @@ class FocalFrequencyLoss0(nn.Module):
 
         # frequency distance using (squared) Euclidean distance
         tmp = (recon_freq - real_freq) ** 2
-        freq_distance = tmp[..., 0] + tmp[..., 1] # 一个是实部，一个是虚部。
+        freq_distance = tmp[..., 0] + tmp[..., 1] # real part and imaginary part
 
         # dynamic spectrum weighting (Hadamard product)
         loss = weight_matrix * freq_distance
@@ -206,7 +201,7 @@ class FocalFrequencyLoss(nn.Module):
 
         # frequency distance using (squared) Euclidean distance
         tmp = (recon_freq - real_freq) ** 2
-        freq_distance = tmp[..., 0] + tmp[..., 1] # 一个是实部，一个是虚部。
+        freq_distance = tmp[..., 0] + tmp[..., 1] # real part and imaginary part
 
         # dynamic spectrum weighting (Hadamard product)
         loss = weight_matrix * freq_distance
@@ -255,11 +250,8 @@ class FocalLoss:
         :return:
         '''
         mse = self.criterion1(outputs1, targets1)
-        mae = self.criterion2(outputs1, targets1)
-        #print('MSELoss:{:.12f}'.format(mse.item()), end='\t')
 
         loss = self.focalLoss(outputs1, targets1)
-        #print('FocalLoss:{:.12f}'.format(loss.item()))
 
         criterion = (self.weights[0] * (mse) + self.weights[1] * loss)
 
@@ -288,13 +280,10 @@ class FocalLoss0:
         :return:
         '''
         mse = self.criterion1(outputs1, targets1)
-        mae = self.criterion2(outputs1, targets1)
-        #print('MSELoss:{:.12f}'.format(mse.item()), end='\t')
 
         loss = self.focalLoss(outputs1, targets1)
-        #print('FocalLoss:{:.12f}'.format(loss.item()))
 
-        criterion = mse#(self.weights[0] * mse + self.weights[1] * loss)
+        criterion = self.weights[0] * mse + self.weights[1] * loss
 
         return criterion
 
@@ -321,11 +310,5 @@ class FocalLoss1:
         :return:
         '''
         mse = self.criterion1(outputs1, targets1)
-        #print('MSELoss:{:.12f}'.format(mse.item()), end='\t')
 
-        loss = self.focalLoss(outputs1, targets1)
-        #print('FocalLoss:{:.12f}'.format(loss.item()))
-
-        criterion = mse 
-
-        return criterion
+        return mse

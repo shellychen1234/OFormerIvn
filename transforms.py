@@ -20,7 +20,6 @@ import torch
 import numpy as np
 import random
 from sklearn.decomposition import PCA
-#scikit-learn
 def crop(vid, i, j, h, w):
     return vid[..., i:(i + h), j:(j + w)]
 
@@ -81,8 +80,7 @@ def normalize(vid, mean, std):
     return (vid - mean) / std
 
 def minmax_normalize(vid, vmin, vmax, scale=2):
-    vid -= vmin
-    vid /= (vmax - vmin)
+    vid = (vid - vmin) / (vmax - vmin)
     return (vid - 0.5) * 2 if scale == 2 else vid
     
 def minmax_denormalize(vid, vmin, vmax, scale=2):
@@ -264,7 +262,5 @@ class LogTransform(object):
  
 class ToTensor(object):
     """Convert ndarrays in sample to Tensors."""
-    # def __init__(self, device):
-    #     self.device = device
     def __call__(self, sample):
         return torch.from_numpy(sample)

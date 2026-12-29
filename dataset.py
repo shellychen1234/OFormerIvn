@@ -19,8 +19,8 @@ import os
 import numpy as np
 from torch.utils.data import Dataset
 from torchvision.transforms import Compose
-import OpenFWI.transforms as T
-import matplotlib.pyplot as plt
+import transforms as T
+from config import resolve_data_path
 
 class FWIDataset(Dataset):
     ''' FWI dataset
@@ -35,7 +35,7 @@ class FWIDataset(Dataset):
         transform_data|label: transformation applied to data or label
     '''
     def __init__(self, anno, preload=False, sample_ratio=1, file_size=500,
-                    transform_data=None, transform_label=None):
+                    transform_data=None, transform_label=None, du=''):
         if not os.path.exists(anno):
             print(f'Annotation file {anno} does not exists')
         self.preload = preload
@@ -43,6 +43,7 @@ class FWIDataset(Dataset):
         self.file_size = file_size
         self.transform_data = transform_data
         self.transform_label = transform_label
+        self.du = du
         with open(anno, 'r') as f:
             self.batches = f.readlines()
         if preload: 
@@ -59,10 +60,12 @@ class FWIDataset(Dataset):
     def load_every(self, batch):
         batch = batch.split('\t')
         data_path = batch[0] if len(batch) > 1 else batch[0][:-1]
+        data_path = resolve_data_path(data_path, self.du)
         data = np.load(data_path)[:, :, ::self.sample_ratio, :]
         data = data.astype('float32')
         if len(batch) > 1:
-            label_path = batch[1][:-1]    
+            label_path = batch[1][:-1]
+            label_path = resolve_data_path(label_path, self.du)
             label = np.load(label_path)
             label = label.astype('float32')
         else:
@@ -88,7 +91,7 @@ class FWIDataset(Dataset):
     def __len__(self):
         return len(self.batches) * self.file_size
 
-# 带source的OpenFWI
+# OpenFWI dataset with source position
 class LDataset(Dataset):
     def __init__(self, anno, transform_data, preload=False, sample_ratio=1, file_size=500,
                   transform_source=None, transform_label=None, du=''):
@@ -117,25 +120,23 @@ class LDataset(Dataset):
     def load_every(self, batch):
         batch = batch.split('\t')
         data_path = batch[0]
-        data = np.load(os.path.join(self.du, data_path))[:, :, ::self.sample_ratio, :]
+        data = np.load(resolve_data_path(data_path, self.du))[:, :, ::self.sample_ratio, :]
         data = data.astype('float32')
 
         source_path = batch[1]
-        source = np.load(os.path.join(self.du, source_path))
+        source = np.load(resolve_data_path(source_path, self.du))
         source = source.astype('float32')
 
         label_path = batch[2][:-1]
-        label = np.load(os.path.join(self.du, label_path))
+        label = np.load(resolve_data_path(label_path, self.du))
         label = label.astype('float32')
 
         return data, source, label
 
     def __getitem__(self, idx):
-        #print(f"idx: {idx}, len(self.data_list): {len(self.data_list)}")
         batch_idx, sample_idx = idx // self.file_size, idx % self.file_size
-        #print(f'file_size = {self.file_size}, batch_idx:{batch_idx} sample_idx:{sample_idx}')
 
-        # 确保索引在有效范围内
+        # ensure index is in range
         if batch_idx >= len(self.data_list):
             raise IndexError(f"batch_idx {batch_idx} >= {len(self.data_list)}")
         if sample_idx >= len(self.data_list[batch_idx]):
@@ -150,12 +151,10 @@ class LDataset(Dataset):
             source = source[sample_idx]
             label = label[sample_idx]
         data0 = data[0,:,:]
-        #print(f"before transform:{data0[0,0]}")
         
         if self.transform_data:
             data = self.transform_data(data)
         data1 = data[0,:,:]
-        #print(f"after transform:{data1[0,0]}")
 
         if self.transform_source:
             source = self.transform_source(source)
@@ -168,7 +167,7 @@ class LDataset(Dataset):
     def __len__(self):
         return len(self.batches) * self.file_size
     
-# 带source的OpenFWI
+# OpenFWI dataset with source position
 class L2dDataset(Dataset):
     def __init__(self, anno, transform_data, preload=False, sample_ratio=1, file_size=500,
                   transform_source_x=None,transform_source_z=None, transform_label=None, du=''):
@@ -199,29 +198,27 @@ class L2dDataset(Dataset):
     def load_every(self, batch):
         batch = batch.split('\t')
         data_path = batch[0]
-        data = np.load(os.path.join(self.du, data_path))[:, :, ::self.sample_ratio, :]
+        data = np.load(resolve_data_path(data_path, self.du))[:, :, ::self.sample_ratio, :]
         data = data.astype('float32')
 
         source_x_path = batch[1]
-        source_x = np.load(os.path.join(self.du, source_x_path))
+        source_x = np.load(resolve_data_path(source_x_path, self.du))
         source_x = source_x.astype('float32')
 
         source_z_path = batch[2]
-        source_z = np.load(os.path.join(self.du, source_z_path))
+        source_z = np.load(resolve_data_path(source_z_path, self.du))
         source_z = source_z.astype('float32')
 
         label_path = batch[3][:-1]
-        label = np.load(os.path.join(self.du, label_path))
+        label = np.load(resolve_data_path(label_path, self.du))
         label = label.astype('float32')
 
         return data, source_x, source_z, label
 
     def __getitem__(self, idx):
-        #print(f"idx: {idx}, len(self.data_list): {len(self.data_list)}")
         batch_idx, sample_idx = idx // self.file_size, idx % self.file_size
-        #print(f'file_size = {self.file_size}, batch_idx:{batch_idx} sample_idx:{sample_idx}')
 
-        # 确保索引在有效范围内
+        # ensure index is in range
         if batch_idx >= len(self.data_list):
             raise IndexError(f"batch_idx {batch_idx} >= {len(self.data_list)}")
         if sample_idx >= len(self.data_list[batch_idx]):
@@ -238,12 +235,10 @@ class L2dDataset(Dataset):
             source_z = self.source_z_list[sample_idx]
             label = label[sample_idx]
         data0 = data[0,:,:]
-        #print(f"before transform:{data0[0,0]}")
         
         if self.transform_data:
             data = self.transform_data(data)
         data1 = data[0,:,:]
-        #print(f"after transform:{data1[0,0]}")
 
         if self.transform_source_x:
             source_x = self.transform_source_x(source_x)
@@ -259,7 +254,7 @@ class L2dDataset(Dataset):
     def __len__(self):
         return len(self.batches) * self.file_size
 
-# 记录不transform的source
+# dataset that also returns the untransformed source
 class L_no_transform_Dataset(Dataset):
     def __init__(self, anno, transform_data, preload=False, sample_ratio=1, file_size=500,
                   transform_source=None, transform_label=None, du=''):
@@ -288,25 +283,23 @@ class L_no_transform_Dataset(Dataset):
     def load_every(self, batch):
         batch = batch.split('\t')
         data_path = batch[0]
-        data = np.load(os.path.join(self.du, data_path))[:, :, ::self.sample_ratio, :]
+        data = np.load(resolve_data_path(data_path, self.du))[:, :, ::self.sample_ratio, :]
         data = data.astype('float32')
 
         source_path = batch[1]
-        source = np.load(os.path.join(self.du, source_path))
+        source = np.load(resolve_data_path(source_path, self.du))
         source = source.astype('float32')
 
         label_path = batch[2][:-1]
-        label = np.load(os.path.join(self.du, label_path))
+        label = np.load(resolve_data_path(label_path, self.du))
         label = label.astype('float32')
 
         return data, source, label
 
     def __getitem__(self, idx):
-        #print(f"idx: {idx}, len(self.data_list): {len(self.data_list)}")
         batch_idx, sample_idx = idx // self.file_size, idx % self.file_size
-        #print(f'file_size = {self.file_size}, batch_idx:{batch_idx} sample_idx:{sample_idx}')
 
-        # 确保索引在有效范围内
+        # ensure index is in range
         if batch_idx >= len(self.data_list):
             raise IndexError(f"batch_idx {batch_idx} >= {len(self.data_list)}")
         if sample_idx >= len(self.data_list[batch_idx]):
@@ -321,12 +314,10 @@ class L_no_transform_Dataset(Dataset):
             source = source[sample_idx]
             label = label[sample_idx]
         data0 = data[0,:,:]
-        #print(f"before transform:{data0[0,0]}")
         
         if self.transform_data:
             data = self.transform_data(data)
         data1 = data[0,:,:]
-        #print(f"after transform:{data1[0,0]}")
         source_no_transform = source
         if self.transform_source:
             source = self.transform_source(source)
@@ -370,29 +361,27 @@ class LnoiseDataset(Dataset):
     def load_every(self, batch):
         batch = batch.split('\t')
         data_path = batch[0]
-        data = np.load(os.path.join(self.du, data_path))[:, :, ::self.sample_ratio, :]
+        data = np.load(resolve_data_path(data_path, self.du))[:, :, ::self.sample_ratio, :]
         data = data.astype('float32')
 
         source_path = batch[1]
-        source = np.load(os.path.join(self.du, source_path))
+        source = np.load(resolve_data_path(source_path, self.du))
         source = source.astype('float32')
 
         label_path = batch[2]
-        label = np.load(os.path.join(self.du, label_path))
+        label = np.load(resolve_data_path(label_path, self.du))
         label = label.astype('float32')
         
         noise_path = batch[3][:-1]
-        noise = np.load(os.path.join(self.du, noise_path))
+        noise = np.load(resolve_data_path(noise_path, self.du))
         noise = noise.astype('float32')
 
         return data, source, label, noise
 
     def __getitem__(self, idx):
-        #print(f"idx: {idx}, len(self.data_list): {len(self.data_list)}")
         batch_idx, sample_idx = idx // self.file_size, idx % self.file_size
-        #print(f'file_size = {self.file_size}, batch_idx:{batch_idx} sample_idx:{sample_idx}')
 
-        # 确保索引在有效范围内
+        # ensure index is in range
         if batch_idx >= len(self.data_list):
             raise IndexError(f"batch_idx {batch_idx} >= {len(self.data_list)}")
         if sample_idx >= len(self.data_list[batch_idx]):
@@ -409,12 +398,10 @@ class LnoiseDataset(Dataset):
             label = label[sample_idx]
             noise = noise[sample_idx]
         data0 = data[0,:,:]
-        #print(f"before transform:{data0[0,0]}")
         
         if self.transform_data:
             data = self.transform_data(data)
         data1 = data[0,:,:]
-        #print(f"after transform:{data1[0,0]}")
         source_no_transform = source
         if self.transform_source:
             source = self.transform_source(source)
@@ -458,19 +445,19 @@ class FLDataset(Dataset):
     def load_every(self, batch):
         batch = batch.split('\t')
         data_path = batch[0]
-        data = np.load(os.path.join(self.du, data_path))[:, :, ::self.sample_ratio, :]
+        data = np.load(resolve_data_path(data_path, self.du))[:, :, ::self.sample_ratio, :]
         data = data.astype('float32')
 
         frequency_path = batch[1]
-        frequency = np.load(os.path.join(self.du, frequency_path))
+        frequency = np.load(resolve_data_path(frequency_path, self.du))
         frequency.astype('float32')
 
         source_path = batch[2]
-        source = np.load(os.path.join(self.du, source_path))
+        source = np.load(resolve_data_path(source_path, self.du))
         source = source.astype('float32')
 
         label_path = batch[3][:-1]
-        label = np.load(os.path.join(self.du, label_path))
+        label = np.load(resolve_data_path(label_path, self.du))
         label = label.astype('float32')
 
         return data, frequency, source, label

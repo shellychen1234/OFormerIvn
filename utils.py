@@ -22,7 +22,6 @@ import time
 import torch
 import torch.distributed as dist
 import torch.autograd as autograd
-from torch.autograd import Variable
 import torch.nn as nn
 import errno
 import os
@@ -128,10 +127,7 @@ class MetricLogger(object):
         self.meters[name] = meter
 
     def log_every(self, iterable, print_freq, header=None):
-    # modify!
-        #print("in log_every")
         if isinstance(iterable, list):
-            #print(" in isinstance")
             length = max(len(x) for x in iterable)
             iterable = [x if len(x) == length else itertools.cycle(x) for x in iterable]
             iterable = zip(*iterable)
@@ -142,7 +138,6 @@ class MetricLogger(object):
             header = ''
         start_time = time.time()
         end = time.time()
-        #print("*0 ok")
         iter_time = SmoothedValue(fmt='{avg:.4f}')
         data_time = SmoothedValue(fmt='{avg:.4f}')
         space_fmt = ':' + str(len(str(length))) + 'd'
@@ -167,17 +162,11 @@ class MetricLogger(object):
                 'data: {data}'
             ])
         MB = 1024.0 * 1024.0
-        #print("*2 ok")
-        #print("---iterable---")
         
         for obj in iterable:
-            #print("obj",obj)
             data_time.update(time.time() - end)
-            #print("10")
-            yield obj # <-- yield the batch in for loop
-            #print("11")
+            yield obj
             iter_time.update(time.time() - end)
-            #print("12")
             if i % print_freq == 0:
                 eta_seconds = iter_time.global_avg * (length - i)
                 eta_string = str(datetime.timedelta(seconds=int(eta_seconds)))
@@ -192,11 +181,9 @@ class MetricLogger(object):
                         i, length, eta=eta_string,
                         meters=str(self),
                         time=str(iter_time), data=str(data_time)))
-            #print("13")
             i += 1
             end = time.time()
         
-        #print("i:___",i)
         total_time = time.time() - start_time
         total_time_str = str(datetime.timedelta(seconds=int(total_time)))
         print('{} Total time: {}'.format(header, total_time_str))
@@ -439,7 +426,7 @@ class Wasserstein_GP(nn.Module):
         gradient_penalty = ((gradients.norm(2, dim=1) - 1) ** 2).mean()
         return gradient_penalty
 
-# Modified from https://gist.github.com/alper111/8233cdb0414b4cb5853f2f730ab95a49     
+# Modified from https://gist.github.com/alper111/8233cdb0414b4cb5853f2f730ab95a49
 class VGGPerceptualLoss(nn.Module):
     def __init__(self, resize=True):
         super(VGGPerceptualLoss, self).__init__()
